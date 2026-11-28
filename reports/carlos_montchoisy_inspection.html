@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mont Choisy — Inspection Report</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #F5F2EC;
+    color: #1a1a1a;
+    padding: 1rem;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .wrap { max-width: 700px; margin: 0 auto; }
+
+  /* HEADER */
+  .header { margin-bottom: 1.25rem; }
+  .main-title { font-size: 20px; font-weight: 700; color: #0C447C; }
+  .sub { font-size: 13px; color: #888; margin-top: 3px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .b-red  { background: #FCEBEB; color: #A32D2D; }
+  .b-amb  { background: #FAEEDA; color: #854F0B; }
+  .b-blu  { background: #E6F1FB; color: #0C447C; }
+  .b-grn  { background: #EAF3DE; color: #3B6D11; }
+
+  /* STATS */
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 1.25rem; }
+  .stat { background: #fff; border-radius: 10px; padding: .85rem .5rem; text-align: center; border: 1px solid #e4dfd7; }
+  .stat-num { font-size: 22px; font-weight: 700; display: block; }
+  .stat-lbl { font-size: 11px; color: #888; margin-top: 3px; line-height: 1.3; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 5px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .tab {
+    font-size: 12px; font-weight: 600; padding: 6px 13px; border-radius: 20px;
+    border: 1px solid #ccc; background: #fff; color: #666; cursor: pointer;
+    transition: all .12s;
+  }
+  .tab.active { background: #185FA5; color: #fff; border-color: #185FA5; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* SECTION LABELS */
+  .slabel {
+    font-size: 10px; font-weight: 700; color: #aaa; text-transform: uppercase;
+    letter-spacing: .08em; margin: 1.1rem 0 .45rem; padding-left: 2px;
+  }
+  .slabel:first-child { margin-top: 0; }
+
+  /* CARDS */
+  .card { background: #fff; border-radius: 12px; padding: .9rem 1.1rem; margin-bottom: 8px; border: 1px solid #e4dfd7; }
+  .card-hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .card-title { font-size: 14px; font-weight: 700; color: #0C447C; }
+  .card-meta { font-size: 12px; color: #bbb; margin-top: 2px; }
+
+  /* ROWS */
+  .row { display: flex; align-items: flex-start; gap: 9px; padding: 6px 0; border-bottom: 1px solid #f0ece6; }
+  .row:last-child { border-bottom: none; padding-bottom: 0; }
+  .row:first-child { padding-top: 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .ok   { background: #5A9918; }
+  .fix  { background: #D94040; }
+  .warn { background: #E09020; }
+  .nfo  { background: #185FA5; }
+  .row-text { font-size: 13px; line-height: 1.5; flex: 1; color: #333; }
+  .muted { color: #999; }
+
+  /* TAGS */
+  .tag {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 8px;
+    display: inline-block; margin-left: 5px; vertical-align: middle; white-space: nowrap;
+  }
+  .t-r  { background: #FCEBEB; color: #A32D2D; }
+  .t-s  { background: #FAEEDA; color: #854F0B; }
+  .t-ok { background: #EAF3DE; color: #3B6D11; }
+  .t-b  { background: #E6F1FB; color: #0C447C; }
+  .t-ac { background: #DDF0EE; color: #0A6B5E; }
+
+  /* ALERTS */
+  .alert { border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: 8px; }
+  .al-red { background: #FCEBEB; border: 1px solid #F0BEBE; }
+  .al-amb { background: #FAEEDA; border: 1px solid #F0D09A; }
+  .al-blu { background: #E6F1FB; border: 1px solid #B0CCEE; }
+  .al-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+  .al-red .al-title { color: #A32D2D; }
+  .al-amb .al-title { color: #854F0B; }
+  .al-blu .al-title { color: #0C447C; }
+  .arow { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(0,0,0,.07); font-size: 13px; }
+  .arow:last-child { border-bottom: none; padding-bottom: 0; }
+  .al-red .arow { color: #5A1010; }
+  .al-amb .arow { color: #5A3000; }
+  .al-blu .arow { color: #0C447C; }
+
+  /* FILTERS */
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .fb {
+    font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 20px;
+    border: 1px solid #ccc; background: #fff; color: #555; cursor: pointer;
+  }
+  .fb.on { color: #fff; border-color: transparent; }
+  .fb[data-f="all"].on      { background: #444; }
+  .fb[data-f="carpenter"].on{ background: #7B4F1E; }
+  .fb[data-f="plumber"].on  { background: #185FA5; }
+  .fb[data-f="ac"].on       { background: #0A6B5E; }
+  .fb[data-f="buy"].on      { background: #854F0B; }
+  .fb[data-f="ask"].on      { background: #6B3A8A; }
+  .fb[data-f="pest"].on     { background: #3B6D11; }
+  .agroup.hide { display: none; }
+
+  /* INFO CARD */
+  .info-card { background: #E6F1FB; border: 1px solid #B0CCEE; border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: 8px; }
+  .info-title { font-size: 11px; font-weight: 700; color: #0C447C; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .irow { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #B0CCEE; font-size: 13px; }
+  .irow:last-child { border-bottom: none; }
+  .ikey { color: #185FA5; }
+  .ival { font-weight: 700; color: #0C447C; }
+  .warn-card { background: #FAEEDA; border: 1px solid #F0D09A; border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: 8px; }
+  .warn-title { font-size: 11px; font-weight: 700; color: #854F0B; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+
+  /* TABLE */
+  .tbl { width: 100%; font-size: 13px; border-collapse: collapse; }
+  .tbl th { font-size: 11px; font-weight: 700; color: #aaa; text-align: left; padding: 5px 8px; border-bottom: 1px solid #ddd; }
+  .tbl td { padding: 6px 8px; border-bottom: 1px solid #f0ece6; color: #333; vertical-align: top; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tv { font-weight: 700; color: #185FA5; text-align: right; }
+  .tr { text-align: right; }
+
+  .ul-card { border-left: 3px solid #D94040; }
+
+  /* MOBILE */
+  @media (max-width: 520px) {
+    body { padding: .6rem; font-size: 14px; }
+    .stats { grid-template-columns: repeat(2,1fr); }
+    .stat-num { font-size: 18px; }
+    .tabs { gap: 4px; }
+    .tab { font-size: 11px; padding: 5px 10px; }
+    .main-title { font-size: 17px; }
+    .tbl { font-size: 12px; }
+    .tbl th { font-size: 10px; }
+    .card { padding: .75rem .85rem; }
+    .info-card, .warn-card { padding: .75rem .85rem; }
+    .badge { font-size: 10px; }
+  }
+  .fb[data-f="fittings"].on { background: #5B5B8A; }
+  .fb[data-f="electric"].on { background: #B8860B; }
+  .fb[data-f="clean"].on    { background: #3B6D11; }
+  .fb[data-f="tv"].on       { background: #A32D2D; }
+  .t-el { background: #FBF3D0; color: #7A5A00; }
+  .note { font-size: 12px; color: #888; margin: 2px 2px 10px; }
+
+  /* USABILITY */
+  .wrap { max-width: 980px; }
+  .tabs { position: sticky; top: 0; z-index: 10; background: #F5F2EC; padding: 8px 0; margin: 0 0 .75rem; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; flex-shrink: 0; }
+  .card-hdr { cursor: pointer; }
+  .chev { font-size: 11px; color: #aaa; margin-left: 6px; transition: transform .15s; display: inline-block; }
+  .card.collapsed .row { display: none; }
+  .card.collapsed .card-hdr { margin-bottom: 0; }
+  .card.collapsed .chev { transform: rotate(-90deg); }
+  body:not(.show-ok) #tab-rooms .row.is-ok { display: none; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: .9rem; }
+  .tbtn { font-size: 12px; font-weight: 600; padding: 6px 13px; border-radius: 20px; border: 1px solid #ccc; background: #fff; color: #555; cursor: pointer; }
+  .tbtn.on { background: #5A9918; color: #fff; border-color: #5A9918; }
+  .ovr-h { font-size: 15px; font-weight: 700; color: #0C447C; margin: 0 0 8px; }
+  .ovr-p { font-size: 13.5px; color: #333; margin-bottom: 8px; }
+  .big-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #f0ece6; font-size: 13.5px; }
+  .big-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #185FA5; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .trade-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .trade { background: #fff; border: 1px solid #e4dfd7; border-radius: 10px; padding: .7rem .8rem; }
+  .trade b { display: block; font-size: 18px; color: #0C447C; }
+  .trade span { font-size: 12px; color: #777; }
+  @media (min-width: 900px) {
+    body { padding: 1.5rem; font-size: 15px; }
+    #tab-rooms.active { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+    #tab-rooms .slabel, #tab-rooms .alert, #tab-rooms .toolbar { grid-column: 1 / -1; }
+    #tab-actions.active, #tab-inventory.active { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+    #tab-actions .filters, #tab-inventory .slabel { grid-column: 1 / -1; }
+    .trade-grid { grid-template-columns: repeat(4, 1fr); }
+    .stats { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .fb[data-f="painter"].on { background: #7A3E8A; }
+  .fb[data-f="garden"].on  { background: #3B6D11; }
+  .fb[data-f="decide"].on  { background: #0C447C; }
+  .t-pt { background: #F1E4F5; color: #6A2F7A; }
+  .t-gd { background: #EAF3DE; color: #3B6D11; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="header">
+  <div class="main-title">Mont Choisy — Carlos's Property</div>
+  <div class="sub">Inspection report · 27 Nov 2026 · Apartment 1 of 2 · 3-bedroom duplex · 2 shared bathrooms · Living room · Small kitchen · 2 terraces · Pool</div>
+  <div class="badges">
+    <span class="badge b-red">23 repairs</span>
+    <span class="badge b-red">7 must-fix before listing</span>
+    <span class="badge b-amb">6 decisions for you</span>
+    <span class="badge b-blu">Islander Holiday Retreats</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-num" style="color:#A32D2D;">23</span><div class="stat-lbl">Repairs needed</div></div>
+  <div class="stat"><span class="stat-num" style="color:#185FA5;">4</span><div class="stat-lbl">Plumbing items</div></div>
+  <div class="stat"><span class="stat-num" style="color:#B8860B;">14</span><div class="stat-lbl">Electrical items</div></div>
+  <div class="stat"><span class="stat-num" style="color:#854F0B;">7</span><div class="stat-lbl">Must-fix before listing</div></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview',this)">Overview</div>
+  <div class="tab" onclick="showTab('rooms',this)">Rooms</div>
+  <div class="tab" onclick="showTab('actions',this)">Actions</div>
+  <div class="tab" onclick="showTab('inventory',this)">Inventory</div>
+  <div class="tab" onclick="showTab('access',this)">Utilities</div>
+  <div class="tab" onclick="showTab('listing',this)">Before Listing</div>
+</div>
+
+<div id="tab-overview" class="panel active">
+  <div class="card">
+    <div class="ovr-p" style="margin:0;"><b>In short.</b> An old house that has been repainted and maintained, with real potential: a pool, terraces and a layout that works. It needs a deep clean, pest control, a number of repairs and a revamp before the first guest. The outdoor space is the key selling point and deserves the most attention. This report covers apartment 1 only; the mirror-image apartment will be inspected separately.</div>
+  </div>
+  <div class="slabel">What is already good</div>
+  <div class="card">
+    <div class="row"><div class="dot ok"></div><div class="row-text">Gate, stairs and layout are in good shape; the pool and terraces have strong potential</div></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text">Living room curtains are good; kitchen cupboards, drawers and sliding windows are sturdy and fine</div></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text">The stove works, bedroom 2 aircon cools, and the upstairs bathroom is neat</div></div>
+  </div>
+  <div class="slabel">Decisions needed from you, Carlos</div>
+  <div class="card">
+    <div class="big-row"><div class="num">1</div><div><b>Washing machine</b> (downstairs, Samsung, very old but powers on). Keep or replace?</div></div>
+    <div class="big-row"><div class="num">2</div><div><b>Downstairs sink</b> is very small and the bathroom has no mirror. Keep, or change to a unit with storage?</div></div>
+    <div class="big-row"><div class="num">3</div><div><b>Second sofa set</b> needs maintenance (painting, new cushions). Keep it and place it upstairs, or replace it?</div></div>
+    <div class="big-row"><div class="num">4</div><div><b>Main door</b> is grey. Keep, or repaint white?</div></div>
+    <div class="big-row"><div class="num">5</div><div><b>Dishwasher.</b> There is none. Add one?</div></div>
+    <div class="big-row"><div class="num">6</div><div><b>CCTV.</b> There is no keybox, so one will be installed. Would you also like a camera covering the front of the house?</div></div>
+  </div>
+  <div class="slabel">Work to book</div>
+  <div class="trade-grid">
+    <div class="trade"><b>4</b><span>Plumbing items</span></div>
+    <div class="trade"><b>14</b><span>Electrical items</span></div>
+    <div class="trade"><b>6</b><span>Carpentry items</span></div>
+    <div class="trade"><b>6</b><span>Bathroom fittings</span></div>
+    <div class="trade"><b>7</b><span>Painting jobs</span></div>
+    <div class="trade"><b>13</b><span>Cleaning and garden jobs</span></div>
+    <div class="trade"><b>28</b><span>Things to buy</span></div>
+    <div class="trade"><b>9</b><span>Decisions or checks</span></div>
+  </div>
+  <div class="slabel">How to use this report</div>
+  <div class="card">
+    <div class="ovr-p" style="margin:0;"><b>Rooms</b> shows each area, problems only (tap "Show what's working" to see everything). <b>Actions</b> groups the work by trade. <b>Inventory</b> lists what is in the apartment. <b>Before Listing</b> is the checklist to go live.</div>
+  </div>
+</div>
+
+<div id="tab-rooms" class="panel">
+  <div class="toolbar"><button class="tbtn" id="okbtn" onclick="toggleOk(this)">Show what's working</button><button class="tbtn" onclick="allCards(true)">Collapse all</button><button class="tbtn" onclick="allCards(false)">Expand all</button></div>
+
+  <div class="slabel">Outside</div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Gate &amp; Porch</div><div class="card-meta">Green sliding gate · porch · main door</div></div><span class="badge b-amb">4 to do</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Green sliding gate — OK</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Porch looks dirty — deep clean<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Porch needs plants — currently bare<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Main door is painted grey — fine as is, white could look nicer<span class="tag t-b">Decide</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Door mats needed: one outside the entrance and one inside; the same at the terrace door leading to the living room<span class="tag t-s">Buy</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Garden, Pool &amp; Terraces</div><div class="card-meta">Pool · downstairs terrace · water tanks</div></div><span class="badge b-amb">10 to do</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Downstairs terrace — looks OK</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">A well-arranged outdoor space is the key selling point of this property — guests need a proper area to relax and eat outside<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Good gardening needed around the whole house<span class="tag t-gd">Garden</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Plants around the pool wall overgrown — trim and tidy properly<span class="tag t-gd">Garden</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Floor around the pool needs cleaning — a Karcher (pressure wash) is required<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Pool was covered — looks a bit old inside but blue, can look good once cleaned<span class="tag t-b">Check</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Barbecue old and almost broken — replace with another kind of grill<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Old terrace table is oversized — replace<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Add a seating area: sofa, low table, and a folding table for outdoor lunch<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Add sun loungers, and an umbrella or small table for outdoor dining<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Water tanks visible — hide behind plants or let plants grow<span class="tag t-gd">Garden</span></div></div>
+  </div>
+
+  <div class="slabel">Downstairs</div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Downstairs Interior</div><div class="card-meta">Corridor and general lighting</div></div><span class="badge b-amb">1 to do</span></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Lights: the corridor has a small white neon tube and some other lights are white — change all to warm<span class="tag t-el">Electrician</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Downstairs Shared Bathroom</div><div class="card-meta">First on the left after the main door</div></div><span class="badge b-red">2 repairs</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Ceiling light — OK</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Whole bathroom and toilet need a deep clean<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Sliding shower door broken — repair<span class="tag t-r">Fittings</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Shower drain very dirty — check the drainage and clean<span class="tag t-r">Plumber</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Shower walls to be painted white<span class="tag t-pt">Painter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Shower parts green and old — replace<span class="tag t-r">Fittings</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Window mosquito net old — remove, clean, fix or replace<span class="tag t-r">Fittings</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Sink very small — keep, or change to a unit with storage underneath<span class="tag t-b">Decide</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">No mirror at the sink — add one (existing mirror is on the opposite wall)<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Toilet seat okay but old</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Samsung washing machine (model believed WA80U7) looks very old but turns on — keep or replace<span class="tag t-b">Decide</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">No water at the tap — the water pump was not switched on during the visit; checked with Carlos at the initial meeting (see Utilities)<span class="tag t-r">Plumber</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bin needed<span class="tag t-s">Buy</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Living Room</div><div class="card-meta">TV area · sofa · dining table</div></div><span class="badge b-red">2 repairs</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Curtains — good, keep</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">TV and TV furniture — replace<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Cables hanging on the side wall — remove or fix<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Sofa — deep clean including valeting<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Cushions stained — wash or replace<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Dining table has 4 chairs for a six-person table — add 2 chairs<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Two blue chairs are nice but wobbly and unreliable — check<span class="tag t-r">Carpenter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Dining light — fixture old and yellowed, odd shape; white light. Replace fixture and bulb<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Second sofa set with table needs maintenance: painting and new cushions. Could be placed upstairs<span class="tag t-b">Decide</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Wooden dining table is nice, but the tablecloth is in bad shape — replace<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Chairs around the table do not look sturdy<span class="tag t-r">Carpenter</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Storage under the Stairs</div><div class="card-meta">Cupboards · safe · drying rack · ironing table</div></div><span class="badge b-red">1 repair</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Safe in one of the cupboards — good</div></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Light under the stairs — works</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Some cupboard door handles broken — fix<span class="tag t-r">Carpenter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Needs heavy cleaning<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Add a base plate at the bottom so items are not placed directly against the walls<span class="tag t-r">Carpenter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Clothes drying rack old (just painted) — usable for now, replace eventually<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Ironing table bent — replace<span class="tag t-s">Buy</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Kitchen</div><div class="card-meta">Small kitchen · looks out to the pool and terrace</div></div><span class="badge b-red">2 repairs</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Stove — works</div></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Cupboards and drawers — sturdy, fine</div></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Sliding aluminium windows — good, deep clean only</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Oven old, yellowed and unusable as is — replace<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Socket burnt — replace<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">No water at the tap — the water pump was not switched on during the visit; checked with Carlos at the initial meeting (see Utilities)<span class="tag t-r">Plumber</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Fridge cooling but was switched off and smells — deep clean<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Microwave (Panasonic NNMX26WF) — could not test, would not turn on and child lock could not be removed<span class="tag t-b">Check</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Whole kitchen and cupboards need a good clean<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Light is neon white — change to warm<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Kitchen door dirty — repaint<span class="tag t-pt">Painter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Add curtains on the window facing the pool and on the terrace door<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">No dishwasher<span class="tag t-b">Decide</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bin needed<span class="tag t-s">Buy</span></div></div>
+  </div>
+
+  <div class="slabel">Upstairs</div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Staircase &amp; Corridor</div><div class="card-meta">Stairs look great overall</div></div><span class="badge b-red">2 repairs</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Stairs — everything looks great</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Staircase light is white — change to warm white<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Staircase wall light flickering — review<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Paint patches on the ceiling of the first-floor corridor — repaint<span class="tag t-pt">Painter</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Bedroom 1 — bunk beds</div><div class="card-meta">First at the top of the stairs · opens onto the upstairs terrace</div></div><span class="badge b-red">4 repairs</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Cupboard, drawer, bedside table — OK</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">No ceiling light working — check<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">No aircon in this room — must be added, otherwise the room cannot be used<span class="tag t-ac">AC</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedside lamp needs adjusting or fixing<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Wall fan and lamp cannot run together — add an extra socket<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Wall fan works but is old — paint or replace<span class="tag t-pt">Painter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Double bunk bed: mattresses are very cheap foam in a fabric case, bad for backs — replace<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Pillows old and in bad condition — replace<span class="tag t-s">Buy</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Bedroom 2</div><div class="card-meta">Opens onto the upstairs terrace</div></div><span class="badge b-red">1 repair</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Aircon — works and cools (checked; also switched by a wall switch)</div></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Bed — larger than a single, smaller than a queen</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Mattress cheap and very firm — check<span class="tag t-b">Check</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">No bedside lamp — add one<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Wardrobe lock stuck — check the locks<span class="tag t-r">Carpenter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">No aircon remote — buy<span class="tag t-s">Buy</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Bedroom 3</div></div><span class="badge b-red">2 repairs</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Ceiling light turns on but is very dim and faint (warm colour)<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">One bedside lamp has a switch but a cold white bulb — change to warm<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Other bedside lamp has no switch nearby — add a switch or an extension cord<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Aircon (Midea-type, brand to confirm) beeps on but could not be tested — no remote<span class="tag t-ac">AC</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Mattress not good; pillows bad — bedding needs upgrading before guests<span class="tag t-s">Buy</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Upstairs Shared Bathroom</div><div class="card-meta">Directly above the downstairs bathroom</div></div><span class="badge b-red">4 repairs</span></div>
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Neat overall, larger sink (colours a bit off), no washing machine</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Toilet seat — adjust or fix<span class="tag t-r">Fittings</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">The mirror is on the front of a tiny wall-mounted cupboard that opens like a door to shelves inside. When the door is opened the whole unit practically comes off the wall. Fix it securely or replace with a larger mirror<span class="tag t-r">Carpenter</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Sliding shower door as poor as the one downstairs — fix<span class="tag t-r">Fittings</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Shower drainage to be checked<span class="tag t-r">Plumber</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Shower walls to be painted white<span class="tag t-pt">Painter</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Extra electric shower — if unused, remove<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Mosquito net — clean, fix or replace<span class="tag t-r">Fittings</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">No hair dryer<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bin needed<span class="tag t-s">Buy</span></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">Upstairs Terraces</div><div class="card-meta">Terrace shared by bedrooms 1 and 2 · second terrace (closed)</div></div><span class="badge b-amb">5 to do</span></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Main upstairs terrace is dirty — deep clean and a touch of paint<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Wooden ceiling beams worn, some look mouldy — clean and treat<span class="tag t-pt">Painter</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Balustrade needs painting in white<span class="tag t-pt">Painter</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Terrace has strong potential once cleaned and equipped</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Second terrace is closed, not accessed — looks like it needs a good clean and maybe paint<span class="tag t-b">Check</span></div></div>
+  </div>
+
+  <div class="slabel">Whole House</div>
+  <div class="card">
+    <div class="card-hdr"><div><div class="card-title">General</div></div><span class="badge b-red">3 repairs</span></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Entire house needs a deep clean<span class="tag t-s">Clean</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Old house that has been repainted and maintained, but everything is painted grey and lacks life — add fake plants and colourful cushions<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Electrician to check every light and socket in the house<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">General pest control for the whole house<span class="tag t-r">Pest</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Separate bed bug treatment, with every bed inspected<span class="tag t-r">Pest</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Cleaning equipment missing — only one decent broom seen<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Breakers for the bedroom 2 and 3 aircons are high on the wall and hard to reach — keep a ladder in the house<span class="tag t-s">Buy</span></div></div>
+  </div>
+</div>
+
+<div id="tab-actions" class="panel">
+  <div class="filters">
+    <button class="fb on" data-f="all" onclick="filterActions('all',this)">All</button>
+    <button class="fb" data-f="plumber" onclick="filterActions('plumber',this)">🔧 Plumber</button>
+    <button class="fb" data-f="carpenter" onclick="filterActions('carpenter',this)">🔨 Carpenter</button>
+    <button class="fb" data-f="fittings" onclick="filterActions('fittings',this)">🚿 Fittings</button>
+    <button class="fb" data-f="electric" onclick="filterActions('electric',this)">💡 Electrician</button>
+    <button class="fb" data-f="ac" onclick="filterActions('ac',this)">❄️ AC</button>
+    <button class="fb" data-f="painter" onclick="filterActions('painter',this)">🎨 Painter</button>
+    <button class="fb" data-f="clean" onclick="filterActions('clean',this)">🧽 Clean</button>
+    <button class="fb" data-f="garden" onclick="filterActions('garden',this)">🌿 Garden</button>
+    <button class="fb" data-f="pest" onclick="filterActions('pest',this)">🐜 Pest control</button>
+    <button class="fb" data-f="buy" onclick="filterActions('buy',this)">🛒 Buy</button>
+    <button class="fb" data-f="decide" onclick="filterActions('decide',this)">❓ Decide / check</button>
+  </div>
+  <div class="card agroup" data-group="plumber">
+    <div class="card-title" style="margin-bottom:10px;">🔧 Plumber <span style="font-weight:400;color:#bbb;font-size:12px;">4</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Downstairs Shared Bathroom — Shower drain very dirty — check the drainage and clean</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Downstairs Shared Bathroom — No water at the tap — the water pump was not switched on during the visit; checked with Carlos at the initial meeting (see Utilities)</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Kitchen — No water at the tap — the water pump was not switched on during the visit; checked with Carlos at the initial meeting (see Utilities)</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Shared Bathroom — Shower drainage to be checked</div></div>
+  </div>
+  <div class="card agroup" data-group="carpenter">
+    <div class="card-title" style="margin-bottom:10px;">🔨 Carpenter <span style="font-weight:400;color:#bbb;font-size:12px;">6</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Living Room — Two blue chairs are nice but wobbly and unreliable — check</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Living Room — Chairs around the table do not look sturdy</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Storage under the Stairs — Some cupboard door handles broken — fix</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Storage under the Stairs — Add a base plate at the bottom so items are not placed directly against the walls</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 2 — Wardrobe lock stuck — check the locks</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Shared Bathroom — The mirror is on the front of a tiny wall-mounted cupboard that opens like a door to shelves inside. When the door is opened the whole unit practically comes off the wall. Fix it securely or replace with a larger mirror</div></div>
+  </div>
+  <div class="card agroup" data-group="fittings">
+    <div class="card-title" style="margin-bottom:10px;">🚿 Bathroom fittings <span style="font-weight:400;color:#bbb;font-size:12px;">6</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Downstairs Shared Bathroom — Sliding shower door broken — repair</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Downstairs Shared Bathroom — Shower parts green and old — replace</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Downstairs Shared Bathroom — Window mosquito net old — remove, clean, fix or replace</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Shared Bathroom — Toilet seat — adjust or fix</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Shared Bathroom — Sliding shower door as poor as the one downstairs — fix</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Shared Bathroom — Mosquito net — clean, fix or replace</div></div>
+  </div>
+  <div class="card agroup" data-group="electric">
+    <div class="card-title" style="margin-bottom:10px;">💡 Electrician <span style="font-weight:400;color:#bbb;font-size:12px;">14</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Downstairs Interior — Lights: the corridor has a small white neon tube and some other lights are white — change all to warm</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Living Room — Cables hanging on the side wall — remove or fix</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Living Room — Dining light — fixture old and yellowed, odd shape; white light. Replace fixture and bulb</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Kitchen — Socket burnt — replace</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Kitchen — Light is neon white — change to warm</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Staircase &amp; Corridor — Staircase light is white — change to warm white</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Staircase &amp; Corridor — Staircase wall light flickering — review</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 1 — bunk beds — No ceiling light working — check</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 1 — bunk beds — Bedside lamp needs adjusting or fixing</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 1 — bunk beds — Wall fan and lamp cannot run together — add an extra socket</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 3 — Ceiling light turns on but is very dim and faint (warm colour)</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 3 — Other bedside lamp has no switch nearby — add a switch or an extension cord</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Shared Bathroom — Extra electric shower — if unused, remove</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">General — Electrician to check every light and socket in the house</div></div>
+  </div>
+  <div class="card agroup" data-group="ac">
+    <div class="card-title" style="margin-bottom:10px;">❄️ AC <span style="font-weight:400;color:#bbb;font-size:12px;">2</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 1 — bunk beds — No aircon in this room — must be added, otherwise the room cannot be used</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 3 — Aircon (Midea-type, brand to confirm) beeps on but could not be tested — no remote</div></div>
+  </div>
+  <div class="card agroup" data-group="painter">
+    <div class="card-title" style="margin-bottom:10px;">🎨 Painter <span style="font-weight:400;color:#bbb;font-size:12px;">7</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Downstairs Shared Bathroom — Shower walls to be painted white</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Kitchen — Kitchen door dirty — repaint</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Staircase &amp; Corridor — Paint patches on the ceiling of the first-floor corridor — repaint</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 1 — bunk beds — Wall fan works but is old — paint or replace</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Shared Bathroom — Shower walls to be painted white</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Terraces — Wooden ceiling beams worn, some look mouldy — clean and treat</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Upstairs Terraces — Balustrade needs painting in white</div></div>
+  </div>
+  <div class="card agroup" data-group="clean">
+    <div class="card-title" style="margin-bottom:10px;">🧽 Cleaning <span style="font-weight:400;color:#bbb;font-size:12px;">10</span></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Gate &amp; Porch — Porch looks dirty — deep clean</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Floor around the pool needs cleaning — a Karcher (pressure wash) is required</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Downstairs Shared Bathroom — Whole bathroom and toilet need a deep clean</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Living Room — Sofa — deep clean including valeting</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Living Room — Cushions stained — wash or replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Storage under the Stairs — Needs heavy cleaning</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Kitchen — Fridge cooling but was switched off and smells — deep clean</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Kitchen — Whole kitchen and cupboards need a good clean</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Upstairs Terraces — Main upstairs terrace is dirty — deep clean and a touch of paint</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">General — Entire house needs a deep clean</div></div>
+  </div>
+  <div class="card agroup" data-group="garden">
+    <div class="card-title" style="margin-bottom:10px;">🌿 Garden & outdoor <span style="font-weight:400;color:#bbb;font-size:12px;">3</span></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Good gardening needed around the whole house</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Plants around the pool wall overgrown — trim and tidy properly</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Water tanks visible — hide behind plants or let plants grow</div></div>
+  </div>
+  <div class="card agroup" data-group="pest">
+    <div class="card-title" style="margin-bottom:10px;">🐜 Pest control <span style="font-weight:400;color:#bbb;font-size:12px;">2</span></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">General — General pest control for the whole house</div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">General — Separate bed bug treatment, with every bed inspected</div></div>
+  </div>
+  <div class="card agroup" data-group="buy">
+    <div class="card-title" style="margin-bottom:10px;">🛒 To buy <span style="font-weight:400;color:#bbb;font-size:12px;">28</span></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Gate &amp; Porch — Porch needs plants — currently bare</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Gate &amp; Porch — Door mats needed: one outside the entrance and one inside; the same at the terrace door leading to the living room</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — A well-arranged outdoor space is the key selling point of this property — guests need a proper area to relax and eat outside</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Barbecue old and almost broken — replace with another kind of grill</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Old terrace table is oversized — replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Add a seating area: sofa, low table, and a folding table for outdoor lunch</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Garden, Pool &amp; Terraces — Add sun loungers, and an umbrella or small table for outdoor dining</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Downstairs Shared Bathroom — No mirror at the sink — add one (existing mirror is on the opposite wall)</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Downstairs Shared Bathroom — Bin needed</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Living Room — TV and TV furniture — replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Living Room — Dining table has 4 chairs for a six-person table — add 2 chairs</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Living Room — Wooden dining table is nice, but the tablecloth is in bad shape — replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Storage under the Stairs — Clothes drying rack old (just painted) — usable for now, replace eventually</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Storage under the Stairs — Ironing table bent — replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Kitchen — Oven old, yellowed and unusable as is — replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Kitchen — Add curtains on the window facing the pool and on the terrace door</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Kitchen — Bin needed</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bedroom 1 — bunk beds — Double bunk bed: mattresses are very cheap foam in a fabric case, bad for backs — replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bedroom 1 — bunk beds — Pillows old and in bad condition — replace</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bedroom 2 — No bedside lamp — add one</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bedroom 2 — No aircon remote — buy</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bedroom 3 — One bedside lamp has a switch but a cold white bulb — change to warm</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Bedroom 3 — Mattress not good; pillows bad — bedding needs upgrading before guests</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Upstairs Shared Bathroom — No hair dryer</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">Upstairs Shared Bathroom — Bin needed</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">General — Old house that has been repainted and maintained, but everything is painted grey and lacks life — add fake plants and colourful cushions</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">General — Cleaning equipment missing — only one decent broom seen</div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">General — Breakers for the bedroom 2 and 3 aircons are high on the wall and hard to reach — keep a ladder in the house</div></div>
+  </div>
+  <div class="card agroup" data-group="decide">
+    <div class="card-title" style="margin-bottom:10px;">❓ To decide or check <span style="font-weight:400;color:#bbb;font-size:12px;">9</span></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Gate &amp; Porch — Main door is painted grey — fine as is, white could look nicer</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Downstairs Shared Bathroom — Sink very small — keep, or change to a unit with storage underneath</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Downstairs Shared Bathroom — Samsung washing machine (model believed WA80U7) looks very old but turns on — keep or replace</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Living Room — Second sofa set with table needs maintenance: painting and new cushions. Could be placed upstairs</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Kitchen — No dishwasher</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Garden, Pool &amp; Terraces — Pool was covered — looks a bit old inside but blue, can look good once cleaned</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Kitchen — Microwave (Panasonic NNMX26WF) — could not test, would not turn on and child lock could not be removed</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Bedroom 2 — Mattress cheap and very firm — check</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Upstairs Terraces — Second terrace is closed, not accessed — looks like it needs a good clean and maybe paint</div></div>
+  </div>
+</div>
+
+<div id="tab-inventory" class="panel">
+
+  <div class="slabel">Kitchen — counted</div>
+  <div class="card">
+    <table class="tbl">
+      <tr><th>Item</th><th class="tr">Count</th><th class="tr">Status</th></tr>
+      <tr><td>Forks</td><td class="tr">6</td><td class="tr"><span class="tag t-s">Old</span></td></tr>
+      <tr><td>Big spoons</td><td class="tr">5</td><td class="tr"><span class="tag t-s">Old</span></td></tr>
+      <tr><td>Butter knives</td><td class="tr">6</td><td class="tr"><span class="tag t-s">Old</span></td></tr>
+      <tr><td>Coffee / small spoons</td><td class="tr">6</td><td class="tr"><span class="tag t-s">Old</span></td></tr>
+      <tr><td>Sharp knife</td><td class="tr">1</td><td class="tr"><span class="tag t-ok">OK</span></td></tr>
+      <tr><td>Wooden ladles</td><td class="tr">2</td><td class="tr"><span class="tag t-s">1 OK, 1 poor</span></td></tr>
+      <tr><td>Grater</td><td class="tr">1</td><td class="tr"><span class="tag t-r">Broken</span></td></tr>
+      <tr><td>Plates</td><td class="tr">6</td><td class="tr"><span class="tag t-s">Add more + smaller</span></td></tr>
+      <tr><td>Coffee mugs</td><td class="tr">6</td><td class="tr"><span class="tag t-ok">OK</span></td></tr>
+      <tr><td>Glasses</td><td class="tr">4 (mixed)</td><td class="tr"><span class="tag t-s">Add matching</span></td></tr>
+    </table>
+  </div>
+  <div class="note">Cutlery and cooking utensils all look old; replace all or at least some.</div>
+
+  <div class="slabel">Kitchen — missing</div>
+  <div class="card">
+    <table class="tbl">
+      <tr><th>Item</th><th class="tr">Status</th></tr>
+      <tr><td>Cooking utensils</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Dish drying rack</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Towels</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Dish soap holder</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Holder for spoons and ladles</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Chopping board (current one very old)</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Curtains × 2 (window to pool, terrace door)</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Bin</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Dishwasher (none)</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+    </table>
+  </div>
+
+  <div class="slabel">Appliances</div>
+  <div class="card">
+    <table class="tbl">
+      <tr><th>Item</th><th class="tr">Status</th></tr>
+      <tr><td>Stove</td><td class="tr"><span class="tag t-ok">Works</span></td></tr>
+      <tr><td>Oven</td><td class="tr"><span class="tag t-r">Replace</span></td></tr>
+      <tr><td>Microwave (Panasonic NNMX26WF)</td><td class="tr"><span class="tag t-b">Not tested</span></td></tr>
+      <tr><td>Fridge</td><td class="tr"><span class="tag t-s">Cooling · clean</span></td></tr>
+      <tr><td>Washing machine (Samsung, downstairs)</td><td class="tr"><span class="tag t-s">Old · powers on</span></td></tr>
+      <tr><td>Dishwasher</td><td class="tr"><span class="tag t-b">None</span></td></tr>
+      <tr><td>Aircon bedroom 1</td><td class="tr"><span class="tag t-r">None · add</span></td></tr>
+      <tr><td>Aircon bedroom 2</td><td class="tr"><span class="tag t-ok">Cooling</span></td></tr>
+      <tr><td>Aircon bedroom 3</td><td class="tr"><span class="tag t-b">Untested</span></td></tr>
+      <tr><td>Aircon remotes</td><td class="tr"><span class="tag t-r">None found</span></td></tr>
+      <tr><td>Wall fans (bedroom 1)</td><td class="tr"><span class="tag t-s">Works · old</span></td></tr>
+      <tr><td>TV (living room)</td><td class="tr"><span class="tag t-r">Replace</span></td></tr>
+    </table>
+  </div>
+
+  <div class="slabel">Furniture & housekeeping</div>
+  <div class="card">
+    <table class="tbl">
+      <tr><th>Item</th><th class="tr">Status</th></tr>
+      <tr><td>Main sofa</td><td class="tr"><span class="tag t-s">Valet</span></td></tr>
+      <tr><td>Second sofa set + table</td><td class="tr"><span class="tag t-b">Maintenance · decision</span></td></tr>
+      <tr><td>Wooden dining table + 4 chairs</td><td class="tr"><span class="tag t-s">Add 2 chairs</span></td></tr>
+      <tr><td>Dining chairs</td><td class="tr"><span class="tag t-r">Not sturdy</span></td></tr>
+      <tr><td>Blue chairs</td><td class="tr"><span class="tag t-r">Wobbly</span></td></tr>
+      <tr><td>Dining table tablecloth</td><td class="tr"><span class="tag t-s">Replace</span></td></tr>
+      <tr><td>Bunk bed (bedroom 1)</td><td class="tr"><span class="tag t-r">Mattresses to replace</span></td></tr>
+      <tr><td>Bed (bedroom 2)</td><td class="tr"><span class="tag t-s">Check mattress</span></td></tr>
+      <tr><td>Safe (under stairs)</td><td class="tr"><span class="tag t-ok">Present</span></td></tr>
+      <tr><td>Clothes drying rack</td><td class="tr"><span class="tag t-s">Old</span></td></tr>
+      <tr><td>Dish drying rack</td><td class="tr"><span class="tag t-s">None · to buy</span></td></tr>
+      <tr><td>Ironing table</td><td class="tr"><span class="tag t-r">Bent · replace</span></td></tr>
+      <tr><td>Broom</td><td class="tr"><span class="tag t-ok">Decent</span></td></tr>
+      <tr><td>Other cleaning equipment</td><td class="tr"><span class="tag t-r">None</span></td></tr>
+      <tr><td>Hair dryer</td><td class="tr"><span class="tag t-r">None</span></td></tr>
+      <tr><td>Ladder</td><td class="tr"><span class="tag t-r">None · needed</span></td></tr>
+      <tr><td>Bins (2 bathrooms + kitchen)</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+    </table>
+  </div>
+
+  <div class="slabel">Outdoor</div>
+  <div class="card">
+    <table class="tbl">
+      <tr><th>Item</th><th class="tr">Status</th></tr>
+      <tr><td>Barbecue</td><td class="tr"><span class="tag t-r">Replace</span></td></tr>
+      <tr><td>Terrace table (downstairs)</td><td class="tr"><span class="tag t-s">Oversized · replace</span></td></tr>
+      <tr><td>Door mats (entrance and terrace door, outside and inside)</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Seating area (sofa, low table, folding table)</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Sun loungers + umbrella or small dining table</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+      <tr><td>Plants (porch, fake plants indoors)</td><td class="tr"><span class="tag t-s">To buy</span></td></tr>
+    </table>
+  </div>
+</div>
+
+<div id="tab-access" class="panel">
+
+  <div class="slabel">Water</div>
+  <div class="card">
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Water pump — not switched on during the visit, so there was no water at the kitchen tap or in the downstairs bathroom. Checked with Carlos during the initial meeting. Switch on and check running water, pressure and leaks<span class="tag t-r">Plumber</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Hot water — not checked<span class="tag t-b">Check</span></div></div>
+  </div>
+
+  <div class="slabel">Electricity</div>
+  <div class="card">
+    <div class="row"><div class="dot warn"></div><div class="row-text">Full electrical check by an electrician: all lights and sockets<span class="tag t-el">Electrician</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Breakers for the bedroom 2 and 3 aircons are high on the wall and very hard to reach — keep a ladder in the house<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot warn"></div><div class="row-text">All lighting to be changed to warm white<span class="tag t-el">Electrician</span></div></div>
+  </div>
+
+  <div class="slabel">Access & security</div>
+  <div class="card">
+    <div class="row"><div class="dot fix"></div><div class="row-text">No keybox — one needs to be installed for guest check-in<span class="tag t-s">Buy</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">CCTV covering the front of the house — to consider<span class="tag t-b">Decide</span></div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Location pin: https://maps.app.goo.gl/AAzG1Uj8ExMihw8x8?g_st=aw</div></div>
+  </div>
+
+  <div class="slabel">Aircon</div>
+  <div class="card">
+    <div class="row"><div class="dot ok"></div><div class="row-text muted">Bedroom 2 — working and cooling</div></div>
+    <div class="row"><div class="dot nfo"></div><div class="row-text">Bedroom 3 — Midea-type unit (brand to confirm) beeps on, not tested<span class="tag t-ac">AC</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">Bedroom 1 — no aircon<span class="tag t-ac">AC</span></div></div>
+    <div class="row"><div class="dot fix"></div><div class="row-text">No remote for any aircon<span class="tag t-s">Buy</span></div></div>
+  </div>
+</div>
+
+<div id="tab-listing" class="panel">
+
+  <div class="slabel">Must be resolved before a first guest</div>
+  <div class="alert al-red">
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Water pump switched on, then running water, hot water and leaks checked (kitchen, both bathrooms)</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Aircon in bedroom 1 — the room cannot be used without it</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Lights and sockets checked by an electrician; non-working lights repaired</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Oven replaced — it cannot be used as it is</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Pest control: general treatment for the house and a separate bed bug treatment</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Proper bedding: mattresses, pillows, linen</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Deep clean of the entire house</div></div>
+  </div>
+
+  <div class="slabel">Trades to book</div>
+  <div class="alert al-amb">
+    <div class="al-title">Book before listing</div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Plumber — water pump, taps, shower drainage in both bathrooms</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Electrician — light and socket check, burnt kitchen socket, bedroom lights, extra sockets, flickering stair light, loose cables, dining fixture, warm bulbs</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>AC technician — new unit bedroom 1, test bedroom 3, remotes</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Carpenter — storage handles, wobbly chairs, wardrobe lock, bathroom mirror cupboard</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Bathroom fittings — shower doors (both bathrooms), shower parts, toilet seat, mosquito nets</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Painter — kitchen door, first-floor corridor ceiling, terrace beams, white balustrade, wall fan, both shower walls (white)</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Pest control — general treatment plus a separate bed bug treatment</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Gardener — house surroundings, pool wall plants</div></div>
+    <div class="arow"><div class="dot fix" style="margin-top:4px;flex-shrink:0;"></div><div>Deep cleaning — whole house, pool floor, terraces, sofa valeting</div></div>
+  </div>
+
+  <div class="slabel">Not checked on this visit</div>
+  <div class="alert al-blu">
+    <div class="al-title">To verify before the first guest</div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Hot water in both bathrooms</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Running water — the water pump was not switched on during the visit (checked with Carlos at the initial meeting)</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Microwave — would not turn on, child lock could not be released</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Bedroom 3 aircon — no remote</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Bedroom 3 bed frame and wardrobe — not recorded</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Safe — code and operation</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Second upstairs terrace — closed, not accessed</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Interior of the pool — covered</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Wi-Fi, gate and arrival procedure, smoke detector, first-aid kit, fire extinguisher</div></div>
+  </div>
+
+  <div class="slabel">Finishing touches</div>
+  <div class="alert al-amb">
+    <div class="al-title">Once the works are done</div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Install a keybox; consider CCTV on the front of the house</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Fake plants and colourful cushions to bring life to the grey interior</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Outdoor space: seating area, sun loungers, umbrella, plants on the porch, mats at the doors</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Inventory baseline: photos of every cupboard and drawer with counts, stored in Drive by unit and date</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Apartment 2 (mirror layout) to be inspected separately</div></div>
+    <div class="arow"><div class="dot nfo" style="margin-top:4px;flex-shrink:0;"></div><div>Professional photoshoot after deep clean</div></div>
+  </div>
+
+  <div style="text-align:center;padding:1.2rem 0 .5rem;color:#888;font-size:12px;">
+    Prepared by Islander Holiday Retreats · +230 5761 3558<br>
+    <em>"Profitez, on s'occupe du reste!"</em>
+  </div>
+</div>
+
+</div>
+
+<script>
+function showTab(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+function filterActions(f,el){
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.agroup').forEach(g=>{
+    g.classList.toggle('hide', f!=='all' && g.dataset.group!==f);
+  });
+}
+
+function toggleOk(b){document.body.classList.toggle('show-ok');b.classList.toggle('on');b.textContent=document.body.classList.contains('show-ok')?"Hide what's working":"Show what's working";}
+function allCards(c){document.querySelectorAll('#tab-rooms .card').forEach(x=>x.classList.toggle('collapsed',c));}
+document.querySelectorAll('#tab-rooms .row').forEach(r=>{if(r.querySelector('.dot.ok'))r.classList.add('is-ok');});
+document.querySelectorAll('#tab-rooms .card-hdr').forEach(h=>{
+  const c=document.createElement('span');c.className='chev';c.textContent='▼';
+  h.querySelector('.badge')?h.querySelector('.badge').after(c):h.appendChild(c);
+  h.addEventListener('click',()=>h.parentElement.classList.toggle('collapsed'));
+});
+document.addEventListener('click',e=>{if(e.target.classList.contains('tab'))window.scrollTo({top:0});});
+</script>
+</body>
+</html>
